@@ -221,18 +221,18 @@
       <!-- Dynamic Editorial Callout Banner -->
       <div id="editorial-callout" class="w-full max-w-md mb-2 min-h-[76px] flex flex-col justify-center items-center sm:items-start text-center sm:text-left px-2">
         <div id="callout-line-1" class="font-display text-2xl sm:text-4xl tracking-wide leading-tight">
-          8A is A-Flat minor.
+          12A is D-Flat minor.
         </div>
         <div
           id="callout-line-2"
           class="mt-1 inline-block px-3 py-0.5 rounded-md font-display text-2xl sm:text-4xl tracking-wide leading-tight shadow-xs transition-colors duration-200"
           style="background-color: var(--accent-primary); color: var(--accent-primary-ink);"
         >
-          11B is A major.
+          3B is D-Flat major.
         </div>
       </div>
 
-      <!-- Interactive SVG Wheel Canvas -->
+      <!-- Interactive SVG Wheel Canvas (no dotted connector lines or jump arcs) -->
       <div class="relative w-full max-w-[540px] aspect-square flex items-center justify-center select-none">
         <svg id="camelot-svg" viewBox="0 0 600 600" class="w-full h-full overflow-visible">
           <!-- Top 12:00 Triangle Pointer -->
@@ -250,10 +250,10 @@
               NOW
             </text>
             <text id="hub-code" x="300" y="316" text-anchor="middle" font-family="'Anton', Impact, sans-serif" font-size="82" letter-spacing="1" fill="#F2F1EC" class="transition-colors duration-300">
-              8A
+              12A
             </text>
             <text id="hub-key-name" x="300" y="346" text-anchor="middle" font-family="'Space Mono', monospace" font-size="11.5" font-weight="700" letter-spacing="2" fill="#9A9890" class="transition-colors duration-300">
-              NOW • A MINOR
+              NOW • D-FLAT MINOR
             </text>
             <g id="hub-play-pill">
               <rect x="262" y="362" width="76" height="20" rx="10" fill="rgba(255,255,255,0.08)" />
@@ -292,9 +292,9 @@
         <div>
           <span class="font-mono text-[11px] uppercase tracking-widest theme-muted">Harmonic Jumps From</span>
           <h2 class="font-display text-2xl tracking-wide uppercase flex items-center gap-2 mt-0.5">
-            <span id="panel-active-code">8A</span>
+            <span id="panel-active-code">12A</span>
             <span class="opacity-30">•</span>
-            <span id="panel-active-name">A Minor</span>
+            <span id="panel-active-name">D-Flat Minor</span>
           </h2>
         </div>
 
@@ -312,7 +312,7 @@
       </div>
 
       <p class="text-xs theme-muted leading-relaxed">
-        Hover any card to trace its dotted jump arc on the wheel. Click a card or wheel segment to jump directly into that key.
+        Hover any card to preview its target key in the callout. Click a card or wheel segment to jump directly into that key.
       </p>
 
       <div id="transitions-list" class="flex flex-col gap-2.5 max-h-[455px] overflow-y-auto pr-1"></div>
@@ -396,7 +396,7 @@
           type="button"
           id="toggle-rotate"
           class="theme-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer"
-          title="Automatically rotate the active key under the 12 o'clock pointer"
+          title="Automatically rotate the active key under the 12 o'clock pointer (or lock 12A to 12:00 when off)"
         >
           <span id="rotate-indicator" class="w-2.5 h-2.5 rounded-full border border-black/40" style="background-color: var(--accent-primary);"></span>
           <span>Auto-Rotate 12:00</span>
@@ -414,7 +414,7 @@
             <line x1="23" y1="9" x2="17" y2="15" />
             <line x1="17" y1="9" x2="23" y2="15" />
           </svg>
-          <span id="audio-label">Audio: Off</span>
+          <span id="audio-label">Audio: On</span>
         </button>
       </div>
     </div>
@@ -553,15 +553,15 @@
       }
     }
 
-    // Application state
+    // Application state: Auto-Rotate 12:00 On by default, Audio On by default, launching at 12A
     const state = {
       theme: readPref('samelot-theme', 'dark', ['dark', 'light']),
       palette: readPref('samelot-palette', 'acid', ['acid', 'cyber', 'amber', 'cobalt']),
       notation: readPref('samelot-notation', 'camelot', ['camelot', 'openkey', 'chords', 'musical']),
-      activeKey: '8A',
+      activeKey: '12A',
       hoveredTarget: null,
       autoRotateTop: true,
-      audioEnabled: false,
+      audioEnabled: true,
       filters: {
         smooth: true,
         diagonal: true,
@@ -670,15 +670,6 @@
 
     function getBaseAngleForNumber(num) {
       return (num - 8) * 30;
-    }
-
-    function getWedgeCenter(code) {
-      const info = CAMELOT_KEYS[code];
-      const angle = getBaseAngleForNumber(info.num);
-      const radius = info.letter === 'A'
-        ? (R_INNER_START + R_INNER_END) / 2
-        : (R_OUTER_START + R_OUTER_END) / 2;
-      return polarToCartesian(CX, CY, radius, angle);
     }
 
     /**
@@ -916,13 +907,14 @@
 
       syncThemeControls();
 
-      // Rotate wheel so active key sits at 12 o'clock when enabled
+      // When Auto-Rotate 12:00 is On, rotate the active key to 12:00;
+      // when Auto-Rotate 12:00 is Off, lock 12A to the top 12:00 position.
       const rotator = document.getElementById('wheel-rotator');
       const topPointer = document.getElementById('top-pointer');
-      const targetRotation = state.autoRotateTop ? -getBaseAngleForNumber(active.num) : 0;
+      const targetRotation = state.autoRotateTop ? -getBaseAngleForNumber(active.num) : -getBaseAngleForNumber(12);
       if (rotator) rotator.style.transform = `rotate(${targetRotation}deg)`;
       if (topPointer) {
-        topPointer.style.opacity = state.autoRotateTop ? '1' : '0.25';
+        topPointer.style.opacity = '1';
         topPointer.setAttribute('fill', isDark ? '#F2F1EC' : '#111110');
       }
 
@@ -1033,7 +1025,7 @@
         }
       }
 
-      updateEditorialAndChain(allMoves);
+      updateEditorialCallout(allMoves);
 
       const panelCode = document.getElementById('panel-active-code');
       const panelName = document.getElementById('panel-active-name');
@@ -1044,9 +1036,9 @@
     }
 
     /**
-     * Update top editorial headline and dotted jump arc on hover
+     * Update top editorial callout without drawing any connecting lines or jump arcs
      */
-    function updateEditorialAndChain(allMoves) {
+    function updateEditorialCallout(allMoves) {
       const pal = PALETTES[state.palette] || PALETTES.acid;
       const line1 = document.getElementById('callout-line-1');
       const line2 = document.getElementById('callout-line-2');
@@ -1061,7 +1053,6 @@
         line2.textContent = `${getCalloutPhrase(state.hoveredTarget)}.`;
         line2.style.backgroundColor = accent;
         line2.style.color = ink;
-        renderDottedChain(state.activeKey, state.hoveredTarget, accent);
       } else {
         const parallelMove = allMoves.find(m => m.category === 'parallel');
         if (parallelMove) {
@@ -1069,7 +1060,6 @@
           line2.style.backgroundColor = pal.primary;
           line2.style.color = pal.primaryInk;
         }
-        renderDottedChain(null, null);
       }
     }
 
@@ -1091,39 +1081,11 @@
         pathEl.setAttribute('stroke-width', isHovered ? '3' : defaultWidth);
       });
 
-      updateEditorialAndChain(allMoves);
+      updateEditorialCallout(allMoves);
     }
 
     /**
-     * Update top editorial callout without drawing any connecting lines on the wheel
-     */
-    function updateEditorialAndChain(allMoves) {
-      const pal = PALETTES[state.palette] || PALETTES.acid;
-      const line1 = document.getElementById('callout-line-1');
-      const line2 = document.getElementById('callout-line-2');
-      if (!line1 || !line2) return;
-
-      line1.textContent = `${getCalloutPhrase(state.activeKey)}.`;
-
-      if (state.hoveredTarget && state.hoveredTarget !== state.activeKey) {
-        const moveInfo = allMoves.find(m => m.target === state.hoveredTarget);
-        const accent = moveInfo ? moveInfo.color : pal.primary;
-        const ink = moveInfo ? moveInfo.textColor : pal.primaryInk;
-        line2.textContent = `${getCalloutPhrase(state.hoveredTarget)}.`;
-        line2.style.backgroundColor = accent;
-        line2.style.color = ink;
-      } else {
-        const parallelMove = allMoves.find(m => m.category === 'parallel');
-        if (parallelMove) {
-          line2.textContent = `${getCalloutPhrase(parallelMove.target)}.`;
-          line2.style.backgroundColor = pal.primary;
-          line2.style.color = pal.primaryInk;
-        }
-      }
-    }
-
-    /**
-     * Fast highlight pass for hover state changes
+     * Render grouped harmonic transition jump cards
      */
     function renderTransitionCards(moves) {
       const container = document.getElementById('transitions-list');
@@ -1246,20 +1208,16 @@
       }
     }
 
-    function toggleAudio() {
-      state.audioEnabled = !state.audioEnabled;
+    function syncAudioButtonUI() {
       const label = document.getElementById('audio-label');
       const icon = document.getElementById('audio-icon');
-
       if (state.audioEnabled) {
-        ensureAudioContext();
         if (label) label.textContent = 'Audio: On';
         if (icon) {
           icon.classList.remove('theme-muted');
           icon.style.color = 'var(--accent-primary)';
           icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`;
         }
-        playChordForCode(state.activeKey);
       } else {
         if (label) label.textContent = 'Audio: Off';
         if (icon) {
@@ -1267,6 +1225,17 @@
           icon.classList.add('theme-muted');
           icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
         }
+      }
+    }
+
+    function toggleAudio() {
+      state.audioEnabled = !state.audioEnabled;
+      if (state.audioEnabled) {
+        ensureAudioContext();
+        syncAudioButtonUI();
+        playChordForCode(state.activeKey);
+      } else {
+        syncAudioButtonUI();
       }
     }
 
@@ -1312,11 +1281,13 @@
         toggleAudio();
         return;
       }
+      ensureAudioContext();
       playChordForCode(state.activeKey, 0, 0.85);
     }
 
     function playTransitionPreview(fromCode, toCode) {
       if (!state.audioEnabled) return;
+      ensureAudioContext();
       playChordForCode(fromCode, 0, 0.42);
       playChordForCode(toCode, 0.36, 0.75);
     }
@@ -1367,6 +1338,17 @@
           });
         }
 
+        const rotateIndicator = document.getElementById('rotate-indicator');
+        if (rotateIndicator) {
+          if (state.autoRotateTop) {
+            rotateIndicator.style.backgroundColor = 'var(--accent-primary)';
+            rotateIndicator.classList.remove('bg-current/30');
+          } else {
+            rotateIndicator.style.backgroundColor = '';
+            rotateIndicator.classList.add('bg-current/30');
+          }
+        }
+
         const rotateBtn = document.getElementById('toggle-rotate');
         if (rotateBtn) {
           rotateBtn.addEventListener('click', () => {
@@ -1390,6 +1372,7 @@
           audioBtn.addEventListener('click', toggleAudio);
         }
 
+        syncAudioButtonUI();
         updateUI();
       } catch (err) {
         // Prevent any runtime error from blocking render
