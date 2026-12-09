@@ -176,18 +176,6 @@
       transition: fill 0.3s ease;
     }
 
-    @keyframes popDot {
-      0% { transform: scale(0); opacity: 0; }
-      70% { transform: scale(1.18); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-
-    .chain-dot {
-      animation: popDot 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-      transform-box: fill-box;
-      transform-origin: center;
-    }
-
     ::-webkit-scrollbar {
       height: 6px;
       width: 6px;
@@ -247,19 +235,12 @@
       <!-- Interactive SVG Wheel Canvas -->
       <div class="relative w-full max-w-[540px] aspect-square flex items-center justify-center select-none">
         <svg id="camelot-svg" viewBox="0 0 600 600" class="w-full h-full overflow-visible">
-          <defs>
-            <filter id="chainShadow" x="-25%" y="-25%" width="150%" height="150%">
-              <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.45" />
-            </filter>
-          </defs>
-
           <!-- Top 12:00 Triangle Pointer -->
           <polygon id="top-pointer" points="285,6 315,6 300,25" fill="#F2F1EC" class="transition-all duration-300" />
 
           <!-- Rotating Wheel Group -->
           <g id="wheel-rotator">
             <g id="wedges-layer"></g>
-            <g id="chain-layer" filter="url(#chainShadow)" pointer-events="none"></g>
           </g>
 
           <!-- Stationary Center Hub -->
@@ -887,48 +868,6 @@
     }
 
     /**
-     * Draw a quadratic Bezier dotted jump arc between active and hovered keys
-     */
-    function renderDottedChain(fromCode, toCode, accentColor) {
-      const chainLayer = document.getElementById('chain-layer');
-      if (!chainLayer) return;
-      chainLayer.innerHTML = '';
-
-      if (!fromCode || !toCode || fromCode === toCode) return;
-
-      const pStart = getWedgeCenter(fromCode);
-      const pEnd = getWedgeCenter(toCode);
-
-      const midX = (pStart.x + pEnd.x) / 2;
-      const midY = (pStart.y + pEnd.y) / 2;
-      const ctrlX = midX + (CX - midX) * 0.34;
-      const ctrlY = midY + (CY - midY) * 0.34;
-
-      const dist = Math.hypot(pEnd.x - pStart.x, pEnd.y - pStart.y);
-      const numDots = Math.max(6, Math.min(18, Math.round(dist / 16)));
-
-      for (let i = 0; i <= numDots; i++) {
-        const t = i / numDots;
-        const invT = 1 - t;
-        const x = invT * invT * pStart.x + 2 * invT * t * ctrlX + t * t * pEnd.x;
-        const y = invT * invT * pStart.y + 2 * invT * t * ctrlY + t * t * pEnd.y;
-
-        const isEndpoint = i === 0 || i === numDots;
-        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        circle.setAttribute('cx', x);
-        circle.setAttribute('cy', y);
-        circle.setAttribute('r', isEndpoint ? '8.5' : '6');
-        circle.setAttribute('fill', accentColor);
-        circle.setAttribute('stroke', '#111110');
-        circle.setAttribute('stroke-width', isEndpoint ? '3.2' : '2.5');
-        circle.setAttribute('class', 'chain-dot');
-        circle.style.animationDelay = `${i * 12}ms`;
-
-        chainLayer.appendChild(circle);
-      }
-    }
-
-    /**
      * Sync dark/light switch visuals with current theme state
      */
     function syncThemeControls() {
@@ -1156,7 +1095,35 @@
     }
 
     /**
-     * Render grouped harmonic transition cards in the side panel
+     * Update top editorial callout without drawing any connecting lines on the wheel
+     */
+    function updateEditorialAndChain(allMoves) {
+      const pal = PALETTES[state.palette] || PALETTES.acid;
+      const line1 = document.getElementById('callout-line-1');
+      const line2 = document.getElementById('callout-line-2');
+      if (!line1 || !line2) return;
+
+      line1.textContent = `${getCalloutPhrase(state.activeKey)}.`;
+
+      if (state.hoveredTarget && state.hoveredTarget !== state.activeKey) {
+        const moveInfo = allMoves.find(m => m.target === state.hoveredTarget);
+        const accent = moveInfo ? moveInfo.color : pal.primary;
+        const ink = moveInfo ? moveInfo.textColor : pal.primaryInk;
+        line2.textContent = `${getCalloutPhrase(state.hoveredTarget)}.`;
+        line2.style.backgroundColor = accent;
+        line2.style.color = ink;
+      } else {
+        const parallelMove = allMoves.find(m => m.category === 'parallel');
+        if (parallelMove) {
+          line2.textContent = `${getCalloutPhrase(parallelMove.target)}.`;
+          line2.style.backgroundColor = pal.primary;
+          line2.style.color = pal.primaryInk;
+        }
+      }
+    }
+
+    /**
+     * Fast highlight pass for hover state changes
      */
     function renderTransitionCards(moves) {
       const container = document.getElementById('transitions-list');
