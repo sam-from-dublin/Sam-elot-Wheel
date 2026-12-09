@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sam-elot Harmonic Wheel</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonts: Anton for display numerals, Inter for UI, Space Mono for technical labels -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Anton', 'Impact', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['Space Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Theme & Palette Custom Properties (Dark Mode Default + Light Mode) */
+    :root {
+      --bg-canvas: #111110;
+      --bg-grain: rgba(242, 241, 236, 0.045);
+      --text-primary: #F2F1EC;
+      --text-secondary: #9A9890;
+      --surface-card: #1A1A18;
+      --surface-elevated: #222220;
+      --surface-pill: rgba(255, 255, 255, 0.06);
+      --surface-pill-hover: rgba(255, 255, 255, 0.12);
+      --border-subtle: #2C2C29;
+      --border-strong: rgba(242, 241, 236, 0.25);
+      --jump-btn-bg: #F2F1EC;
+      --jump-btn-text: #111110;
+
+      /* Palette Accents (Default: Acid & Lavender) */
+      --accent-primary: #C5F021;
+      --accent-primary-ink: #111110;
+      --accent-secondary: #A59DF9;
+      --accent-secondary-ink: #111110;
+      --accent-tertiary: #FF8A75;
+      --accent-boost: #38BDF8;
+      --accent-lift: #FBBF24;
+    }
+
+    html[data-theme="light"] {
+      --bg-canvas: #ECEBE6;
+      --bg-grain: rgba(17, 17, 17, 0.055);
+      --text-primary: #111110;
+      --text-secondary: #5C5B55;
+      --surface-card: #FFFFFF;
+      --surface-elevated: #F5F4F0;
+      --surface-pill: rgba(255, 255, 255, 0.85);
+      --surface-pill-hover: #FFFFFF;
+      --border-subtle: rgba(17, 17, 17, 0.12);
+      --border-strong: rgba(17, 17, 17, 0.28);
+      --jump-btn-bg: #111110;
+      --jump-btn-text: #F2F1EC;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      background-image: radial-gradient(var(--bg-grain) 1px, transparent 0);
+      background-size: 18px 18px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    .theme-header {
+      border-bottom: 1px solid var(--border-subtle);
+      transition: border-color 0.35s ease;
+    }
+
+    .theme-btn {
+      background-color: var(--surface-pill);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+
+    .theme-btn:hover {
+      background-color: var(--surface-pill-hover);
+      border-color: var(--border-strong);
+    }
+
+    .theme-select {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .theme-select:hover,
+    .theme-select:focus {
+      border-color: var(--border-strong);
+      outline: none;
+    }
+
+    .theme-panel {
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .theme-card {
+      background-color: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .theme-card:hover {
+      border-color: var(--border-strong);
+      transform: translateX(2px);
+    }
+
+    .theme-muted {
+      color: var(--text-secondary);
+      transition: color 0.35s ease;
+    }
+
+    .jump-btn-themed {
+      background-color: var(--jump-btn-bg);
+      color: var(--jump-btn-text);
+    }
+
+    .theme-card:hover .jump-btn-themed {
+      background-color: var(--accent-primary);
+      color: var(--accent-primary-ink);
+    }
+
+    #wheel-rotator {
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: 300px 300px;
+    }
+
+    .wedge-group {
+      cursor: pointer;
+    }
+
+    .wedge-path {
+      transition: fill 0.3s ease, stroke 0.2s ease, stroke-width 0.2s ease, filter 0.2s ease;
+    }
+
+    .wedge-group:hover .wedge-path {
+      filter: brightness(1.07);
+    }
+
+    html[data-theme="light"] .wedge-group:hover .wedge-path {
+      filter: brightness(0.95);
+    }
+
+    .wedge-label-code {
+      font-family: 'Anton', Impact, sans-serif;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      user-select: none;
+      transition: fill 0.3s ease;
+    }
+
+    .wedge-label-note {
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      pointer-events: none;
+      user-select: none;
+      transition: fill 0.3s ease;
+    }
+
+    @keyframes popDot {
+      0% { transform: scale(0); opacity: 0; }
+      70% { transform: scale(1.18); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .chain-dot {
+      animation: popDot 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    ::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(154, 152, 144, 0.3);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between font-sans">
+
+  <!-- Top Header: Brand Title & Subtitle Only (No ACTIVE KEY Badge) -->
+  <header class="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-3.5 flex items-center justify-between gap-3 theme-header">
+    <div class="flex items-center gap-3">
+      <div
+        id="brand-badge"
+        class="w-10 h-10 rounded-xl flex items-center justify-center font-display text-2xl tracking-wider shadow-sm shrink-0 transition-colors duration-300"
+        style="background-color: var(--accent-primary); color: var(--accent-primary-ink);"
+      >
+        SW
+      </div>
+      <div>
+        <h1 class="font-display text-xl sm:text-2xl tracking-wide uppercase leading-none">
+          Sam-elot Harmonic Wheel
+        </h1>
+        <p class="font-mono text-[11px] uppercase tracking-widest theme-muted mt-1">
+          Harmonic Mixing &amp; Key Jump Navigator
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Concentric 24-Wedge Wheel + Grouped Harmonic Jump Cards -->
+  <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+
+    <!-- Left Column: Editorial Callout + Interactive 24-Wedge Wheel -->
+    <section class="lg:col-span-7 flex flex-col items-center justify-center relative">
+
+      <!-- Dynamic Editorial Callout Banner -->
+      <div id="editorial-callout" class="w-full max-w-md mb-2 min-h-[76px] flex flex-col justify-center items-center sm:items-start text-center sm:text-left px-2">
+        <div id="callout-line-1" class="font-display text-2xl sm:text-4xl tracking-wide leading-tight">
+          8A is A minor.
+        </div>
+        <div
+          id="callout-line-2"
+          class="mt-1 inline-block px-3 py-0.5 rounded-md font-display text-2xl sm:text-4xl tracking-wide leading-tight shadow-xs transition-colors duration-200"
+          style="background-color: var(--accent-primary); color: var(--accent-primary-ink);"
+        >
+          11B is A major.
+        </div>
+      </div>
+
+      <!-- Interactive SVG Wheel Canvas -->
+      <div class="relative w-full max-w-[540px] aspect-square flex items-center justify-center select-none">
+        <svg id="camelot-svg" viewBox="0 0 600 600" class="w-full h-full overflow-visible">
+          <defs>
+            <filter id="chainShadow" x="-25%" y="-25%" width="150%" height="150%">
+              <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.45" />
+            </filter>
+          </defs>
+
+          <!-- Top 12:00 Triangle Pointer -->
+          <polygon id="top-pointer" points="285,6 315,6 300,25" fill="#F2F1EC" class="transition-all duration-300" />
+
+          <!-- Rotating Wheel Group -->
+          <g id="wheel-rotator">
+            <g id="wedges-layer"></g>
+            <g id="chain-layer" filter="url(#chainShadow)" pointer-events="none"></g>
+          </g>
+
+          <!-- Stationary Center Hub -->
+          <g id="center-hub" class="cursor-pointer" title="Click to audition active key chord">
+            <circle id="hub-bg" cx="300" cy="300" r="102" fill="#1A1A18" stroke="#2C2C29" stroke-width="1.5" class="transition-colors duration-300" />
+            <text id="hub-now-label" x="300" y="242" text-anchor="middle" font-family="'Space Mono', monospace" font-size="11" font-weight="700" letter-spacing="3" fill="#9A9890" class="transition-colors duration-300">
+              NOW
+            </text>
+            <text id="hub-code" x="300" y="316" text-anchor="middle" font-family="'Anton', Impact, sans-serif" font-size="82" letter-spacing="1" fill="#F2F1EC" class="transition-colors duration-300">
+              8A
+            </text>
+            <text id="hub-key-name" x="300" y="346" text-anchor="middle" font-family="'Space Mono', monospace" font-size="11.5" font-weight="700" letter-spacing="2" fill="#9A9890" class="transition-colors duration-300">
+              NOW • A MINOR
+            </text>
+            <g id="hub-play-pill">
+              <rect x="262" y="362" width="76" height="20" rx="10" fill="rgba(255,255,255,0.08)" />
+              <text x="300" y="375" text-anchor="middle" font-family="'Inter', sans-serif" font-size="9.5" font-weight="700" fill="#F2F1EC">
+                ♪ HEAR KEY
+              </text>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="w-full max-w-xl mt-2 flex flex-wrap items-center justify-center gap-2">
+        <button type="button" id="filter-smooth" class="theme-btn px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+          <span class="w-3 h-3 rounded-full border border-black/40" style="background-color: var(--accent-primary);"></span>
+          <span>Smooth (0, ±1, A↔B)</span>
+        </button>
+        <button type="button" id="filter-diagonal" class="theme-btn px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+          <span class="w-3 h-3 rounded-full border border-black/40" style="background-color: var(--accent-secondary);"></span>
+          <span>Diagonal Mood</span>
+        </button>
+        <button type="button" id="filter-parallel" class="theme-btn px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+          <span class="w-3 h-3 rounded-full border border-black/40" style="background-color: var(--accent-tertiary);"></span>
+          <span>Parallel Root (±3)</span>
+        </button>
+        <button type="button" id="filter-boost" class="theme-btn px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+          <span class="w-3 h-3 rounded-full border border-black/40" style="background-color: var(--accent-boost);"></span>
+          <span>Energy Boost (+2/+7)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Right Column: Harmonic Transitions & Jump Cards Panel -->
+    <section class="lg:col-span-5 flex flex-col gap-3 theme-panel rounded-3xl p-4 sm:p-5 shadow-sm">
+      <div class="flex items-center justify-between border-b border-current/10 pb-3">
+        <div>
+          <span class="font-mono text-[11px] uppercase tracking-widest theme-muted">Harmonic Jumps From</span>
+          <h2 class="font-display text-2xl tracking-wide uppercase flex items-center gap-2 mt-0.5">
+            <span id="panel-active-code">8A</span>
+            <span class="opacity-30">•</span>
+            <span id="panel-active-name">A Minor</span>
+          </h2>
+        </div>
+
+        <button
+          type="button"
+          id="panel-audition-btn"
+          class="px-3.5 py-2 rounded-xl hover:brightness-95 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+          style="background-color: var(--accent-primary); color: var(--accent-primary-ink);"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <span>Audition</span>
+        </button>
+      </div>
+
+      <p class="text-xs theme-muted leading-relaxed">
+        Hover any card to trace its dotted jump arc on the wheel. Click a card or wheel segment to jump directly into that key.
+      </p>
+
+      <div id="transitions-list" class="flex flex-col gap-2.5 max-h-[455px] overflow-y-auto pr-1"></div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Settings Bar: Key Notation, 4 Color Palettes, Dark/Light Toggle, Auto-Rotate 12:00 & Audio Preview -->
+  <footer class="w-full max-w-7xl mx-auto px-4 sm:px-6 pb-5 pt-2">
+    <div class="theme-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="font-mono text-[11px] uppercase tracking-widest theme-muted">Settings</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 1. Key Notation Selector -->
+        <div class="relative flex items-center">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider theme-muted pl-3 pr-1.5 pointer-events-none">
+            Key:
+          </span>
+          <select
+            id="notation-select"
+            class="theme-select pl-1.5 pr-7 py-2 rounded-xl text-xs font-semibold cursor-pointer appearance-none"
+            title="Switch key notation format across the wheel, hub, callout, and cards"
+            aria-label="Key Notation Selector"
+          >
+            <option value="camelot">Camelot (8A/8B)</option>
+            <option value="openkey">Open Key (1m/1d)</option>
+            <option value="chords">Chords (Am/C)</option>
+            <option value="musical">Musical (A minor/C major)</option>
+          </select>
+          <svg class="w-3.5 h-3.5 right-2.5 absolute pointer-events-none opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </div>
+
+        <!-- 2. Curated 4-Palette Color Selector -->
+        <div class="relative flex items-center">
+          <span
+            id="palette-swatch-dot"
+            class="w-2.5 h-2.5 rounded-full absolute left-3 pointer-events-none border border-black/30"
+            style="background-color: var(--accent-primary);"
+          ></span>
+          <select
+            id="palette-select"
+            class="theme-select pl-7 pr-7 py-2 rounded-xl text-xs font-semibold cursor-pointer appearance-none"
+            title="Choose a color shade palette"
+            aria-label="Color Palette Selector"
+          >
+            <option value="acid">Acid &amp; Lavender</option>
+            <option value="cyber">Cyber &amp; Coral</option>
+            <option value="amber">Amber &amp; Emerald</option>
+            <option value="cobalt">Cobalt &amp; Peach</option>
+          </select>
+          <svg class="w-3.5 h-3.5 absolute right-2.5 pointer-events-none opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </div>
+
+        <!-- 3. Dark / Light Mode Toggle -->
+        <button
+          type="button"
+          id="toggle-theme"
+          class="theme-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5 cursor-pointer"
+          title="Switch between Dark Mode and Light Mode"
+          aria-label="Toggle Dark or Light Theme"
+        >
+          <span id="theme-icon-wrap" class="flex items-center justify-center" style="color: var(--accent-primary);">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </span>
+          <span id="theme-label">Dark</span>
+          <span id="theme-switch-track" class="w-8 h-4 rounded-full bg-black/40 border border-current/20 p-0.5 flex items-center transition-colors">
+            <span id="theme-switch-knob" class="w-2.5 h-2.5 rounded-full transition-transform duration-300 translate-x-3.5" style="background-color: var(--accent-primary);"></span>
+          </span>
+        </button>
+
+        <!-- 4. Auto-Rotate 12:00 Toggle -->
+        <button
+          type="button"
+          id="toggle-rotate"
+          class="theme-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer"
+          title="Automatically rotate the active key under the 12 o'clock pointer"
+        >
+          <span id="rotate-indicator" class="w-2.5 h-2.5 rounded-full border border-black/40" style="background-color: var(--accent-primary);"></span>
+          <span>Auto-Rotate 12:00</span>
+        </button>
+
+        <!-- 5. Audio Triad Preview Toggle -->
+        <button
+          type="button"
+          id="toggle-audio"
+          class="theme-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer"
+          title="Play harmonic triad chords when clicking keys or cards"
+        >
+          <svg id="audio-icon" class="w-3.5 h-3.5 theme-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+          <span id="audio-label">Audio: Off</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * 4 Curated Color Shade Palettes
+     */
+    const PALETTES = {
+      acid: {
+        name: 'Acid & Lavender',
+        primary: '#C5F021',
+        primaryInk: '#111110',
+        secondary: '#A59DF9',
+        secondaryInk: '#111110',
+        tertiary: '#FF8A75',
+        tertiaryInk: '#111110',
+        boost: '#38BDF8',
+        boostInk: '#111110',
+        lift: '#FBBF24',
+        liftInk: '#111110'
+      },
+      cyber: {
+        name: 'Cyber & Coral',
+        primary: '#22D3EE',
+        primaryInk: '#091519',
+        secondary: '#FB7185',
+        secondaryInk: '#18080B',
+        tertiary: '#C084FC',
+        tertiaryInk: '#14091E',
+        boost: '#34D399',
+        boostInk: '#071711',
+        lift: '#FACC15',
+        liftInk: '#161204'
+      },
+      amber: {
+        name: 'Amber & Emerald',
+        primary: '#F59E0B',
+        primaryInk: '#140E03',
+        secondary: '#10B981',
+        secondaryInk: '#051711',
+        tertiary: '#F43F5E',
+        tertiaryInk: '#FFFFFF',
+        boost: '#38BDF8',
+        boostInk: '#08151C',
+        lift: '#A78BFA',
+        liftInk: '#120C21'
+      },
+      cobalt: {
+        name: 'Cobalt & Peach',
+        primary: '#3B82F6',
+        primaryInk: '#FFFFFF',
+        secondary: '#FB923C',
+        secondaryInk: '#170C04',
+        tertiary: '#2DD4BF',
+        tertiaryInk: '#061715',
+        boost: '#E879F9',
+        boostInk: '#19081C',
+        lift: '#FDE047',
+        liftInk: '#171403'
+      }
+    };
+
+    /**
+     * Complete 24-Key Camelot Wheel Dataset (1A-12A minor inner, 1B-12B major outer)
+     */
+    const CAMELOT_KEYS = {
+      '1A':  { num: 1,  letter: 'A', name: 'A-Flat minor',  short: 'Abm', openKey: '6m',  rootMidi: 56, mode: 'minor' },
+      '1B':  { num: 1,  letter: 'B', name: 'B major',       short: 'B',   openKey: '6d',  rootMidi: 59, mode: 'major' },
+      '2A':  { num: 2,  letter: 'A', name: 'E-Flat minor',  short: 'Ebm', openKey: '7m',  rootMidi: 51, mode: 'minor' },
+      '2B':  { num: 2,  letter: 'B', name: 'F-Sharp major', short: 'F#',  openKey: '7d',  rootMidi: 54, mode: 'major' },
+      '3A':  { num: 3,  letter: 'A', name: 'B-Flat minor',  short: 'Bbm', openKey: '8m',  rootMidi: 58, mode: 'minor' },
+      '3B':  { num: 3,  letter: 'B', name: 'D-Flat major',  short: 'Db',  openKey: '8d',  rootMidi: 49, mode: 'major' },
+      '4A':  { num: 4,  letter: 'A', name: 'F minor',       short: 'Fm',  openKey: '9m',  rootMidi: 53, mode: 'minor' },
+      '4B':  { num: 4,  letter: 'B', name: 'A-Flat major',  short: 'Ab',  openKey: '9d',  rootMidi: 56, mode: 'major' },
+      '5A':  { num: 5,  letter: 'A', name: 'C minor',       short: 'Cm',  openKey: '10m', rootMidi: 48, mode: 'minor' },
+      '5B':  { num: 5,  letter: 'B', name: 'E-Flat major',  short: 'Eb',  openKey: '10d', rootMidi: 51, mode: 'major' },
+      '6A':  { num: 6,  letter: 'A', name: 'G minor',       short: 'Gm',  openKey: '11m', rootMidi: 55, mode: 'minor' },
+      '6B':  { num: 6,  letter: 'B', name: 'B-Flat major',  short: 'Bb',  openKey: '11d', rootMidi: 58, mode: 'major' },
+      '7A':  { num: 7,  letter: 'A', name: 'D minor',       short: 'Dm',  openKey: '12m', rootMidi: 50, mode: 'minor' },
+      '7B':  { num: 7,  letter: 'B', name: 'F major',       short: 'F',   openKey: '12d', rootMidi: 53, mode: 'major' },
+      '8A':  { num: 8,  letter: 'A', name: 'A minor',       short: 'Am',  openKey: '1m',  rootMidi: 57, mode: 'minor' },
+      '8B':  { num: 8,  letter: 'B', name: 'C major',       short: 'C',   openKey: '1d',  rootMidi: 48, mode: 'major' },
+      '9A':  { num: 9,  letter: 'A', name: 'E minor',       short: 'Em',  openKey: '2m',  rootMidi: 52, mode: 'minor' },
+      '9B':  { num: 9,  letter: 'B', name: 'G major',       short: 'G',   openKey: '2d',  rootMidi: 55, mode: 'major' },
+      '10A': { num: 10, letter: 'A', name: 'B minor',       short: 'Bm',  openKey: '3m',  rootMidi: 59, mode: 'minor' },
+      '10B': { num: 10, letter: 'B', name: 'D major',       short: 'D',   openKey: '3d',  rootMidi: 50, mode: 'major' },
+      '11A': { num: 11, letter: 'A', name: 'F-Sharp minor', short: 'F#m', openKey: '4m',  rootMidi: 54, mode: 'minor' },
+      '11B': { num: 11, letter: 'B', name: 'A major',       short: 'A',   openKey: '4d',  rootMidi: 57, mode: 'major' },
+      '12A': { num: 12, letter: 'A', name: 'D-Flat minor',  short: 'Dbm', openKey: '5m',  rootMidi: 49, mode: 'minor' },
+      '12B': { num: 12, letter: 'B', name: 'E major',       short: 'E',   openKey: '5d',  rootMidi: 52, mode: 'major' }
+    };
+
+    /**
+     * Safe localStorage helpers
+     */
+    function readPref(key, fallback, allowed) {
+      try {
+        const val = localStorage.getItem(key);
+        if (val && (!allowed || allowed.includes(val))) return val;
+      } catch (err) {
+        // Safe fallback when storage is unavailable
+      }
+      return fallback;
+    }
+
+    function writePref(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (err) {
+        // Ignore storage write restrictions
+      }
+    }
+
+    const state = {
+      theme: readPref('samelot-theme', 'dark', ['dark', 'light']),
+      palette: readPref('samelot-palette', 'acid', ['acid', 'cyber', 'amber', 'cobalt']),
+      notation: readPref('samelot-notation', 'camelot', ['camelot', 'openkey', 'chords', 'musical']),
+      activeKey: '8A',
+      hoveredTarget: null,
+      autoRotateTop: true,
+      audioEnabled: false,
+      filters: {
+        smooth: true,
+        diagonal: true,
+        parallel: true,
+        boost: true
+      }
+    };
+
+    function getPrimaryLabel(code) {
+      const info = CAMELOT_KEYS[code];
+      if (!info) return code;
+      switch (state.notation) {
+        case 'openkey': return info.openKey;
+        case 'chords':  return info.short;
+        case 'musical': return info.name;
+        case 'camelot':
+        default:        return code;
+      }
+    }
+
+    function getSecondaryLabel(code) {
+      const info = CAMELOT_KEYS[code];
+      if (!info) return '';
+      switch (state.notation) {
+        case 'openkey': return code;
+        case 'chords':  return code;
+        case 'musical': return info.short;
+        case 'camelot':
+        default:        return info.short;
+      }
+    }
+
+    function getCalloutPhrase(code) {
+      const info = CAMELOT_KEYS[code];
+      if (!info) return code;
+      if (state.notation === 'musical') {
+        return `${info.name} (${code})`;
+      }
+      return `${getPrimaryLabel(code)} is ${info.name}`;
+    }
+
+    function applyPaletteTokens() {
+      try {
+        const pal = PALETTES[state.palette] || PALETTES.acid;
+        const root = document.documentElement;
+        root.style.setProperty('--accent-primary', pal.primary);
+        root.style.setProperty('--accent-primary-ink', pal.primaryInk);
+        root.style.setProperty('--accent-secondary', pal.secondary);
+        root.style.setProperty('--accent-secondary-ink', pal.secondaryInk);
+        root.style.setProperty('--accent-tertiary', pal.tertiary);
+        root.style.setProperty('--accent-boost', pal.boost);
+        root.style.setProperty('--accent-lift', pal.lift);
+
+        const palSelect = document.getElementById('palette-select');
+        if (palSelect) palSelect.value = state.palette;
+
+        const notSelect = document.getElementById('notation-select');
+        if (notSelect) notSelect.value = state.notation;
+      } catch (err) {
+        // Safe fallback
+      }
+    }
+
+    // SVG Wheel Geometry (600x600 ViewBox)
+    const CX = 300;
+    const CY = 300;
+    const R_INNER_START = 108;
+    const R_INNER_END = 186;
+    const R_OUTER_START = 193;
+    const R_OUTER_END = 276;
+    const GAP_DEG = 1.6;
+
+    function wrapNum(n) {
+      return ((n - 1 + 120) % 12) + 1;
+    }
+
+    function polarToCartesian(cx, cy, radius, angleDeg) {
+      const rad = ((angleDeg - 90) * Math.PI) / 180;
+      return {
+        x: cx + radius * Math.cos(rad),
+        y: cy + radius * Math.sin(rad)
+      };
+    }
+
+    function createWedgePath(cx, cy, innerR, outerR, startAngle, endAngle) {
+      const p1 = polarToCartesian(cx, cy, outerR, startAngle);
+      const p2 = polarToCartesian(cx, cy, outerR, endAngle);
+      const p3 = polarToCartesian(cx, cy, innerR, endAngle);
+      const p4 = polarToCartesian(cx, cy, innerR, startAngle);
+      const largeArc = endAngle - startAngle <= 180 ? '0' : '1';
+
+      return [
+        `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+        `A ${outerR} ${outerR} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+        `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+        `A ${innerR} ${innerR} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+        'Z'
+      ].join(' ');
+    }
+
+    function getBaseAngleForNumber(num) {
+      return (num - 8) * 30;
+    }
+
+    function getWedgeCenter(code) {
+      const info = CAMELOT_KEYS[code];
+      const angle = getBaseAngleForNumber(info.num);
+      const radius = info.letter === 'A'
+        ? (R_INNER_START + R_INNER_END) / 2
+        : (R_OUTER_START + R_OUTER_END) / 2;
+      return polarToCartesian(CX, CY, radius, angle);
+    }
+
+    /**
+     * Harmonic Jump Logic (±1 step/fifth, ±2, ±7/fifth, diagonal/relative, parallel)
+     */
+    function getHarmonicMoves(code) {
+      const current = CAMELOT_KEYS[code];
+      const pal = PALETTES[state.palette] || PALETTES.acid;
+      const { num, letter } = current;
+      const oppLetter = letter === 'A' ? 'B' : 'A';
+      const moves = [];
+
+      // Smooth Mixes (0 same-number A<->B relative, +1 fifth/step, -1 fifth/step)
+      moves.push({
+        target: `${num}${oppLetter}`,
+        category: 'smooth',
+        groupTitle: 'Smooth Mixes',
+        title: letter === 'A' ? 'Relative Major Lift' : 'Relative Minor Drop',
+        stepLabel: `${code} → ${num}${oppLetter}`,
+        color: pal.primary,
+        textColor: pal.primaryInk,
+        tip: letter === 'A'
+          ? 'Brightens emotional mood while keeping the exact same key signature.'
+          : 'Deepens mood for vocal breakdowns without harmonic clash.'
+      });
+
+      moves.push({
+        target: `${wrapNum(num + 1)}${letter}`,
+        category: 'smooth',
+        groupTitle: 'Smooth Mixes',
+        title: 'Energy Uplift (+1 Fifth)',
+        stepLabel: '+1 Step',
+        color: pal.primary,
+        textColor: pal.primaryInk,
+        tip: 'Classic +1 Camelot mix. Adds natural forward momentum to your set.'
+      });
+
+      moves.push({
+        target: `${wrapNum(num - 1)}${letter}`,
+        category: 'smooth',
+        groupTitle: 'Smooth Mixes',
+        title: 'Smooth Cooldown (-1 Fifth)',
+        stepLabel: '-1 Step',
+        color: pal.primary,
+        textColor: pal.primaryInk,
+        tip: 'Seamless -1 Camelot transition to ease groove tension.'
+      });
+
+      // Diagonal Mood Shifts (+1B / -1A)
+      if (letter === 'A') {
+        moves.push({
+          target: `${wrapNum(num + 1)}B`,
+          category: 'diagonal',
+          groupTitle: 'Diagonal & Parallel Shifts',
+          title: 'Diagonal Major Euphoria',
+          stepLabel: '+1B Diagonal',
+          color: pal.secondary,
+          textColor: pal.secondaryInk,
+          tip: 'Jumps from minor to a bright adjacent major key for peak-time drops.'
+        });
+      } else {
+        moves.push({
+          target: `${wrapNum(num - 1)}A`,
+          category: 'diagonal',
+          groupTitle: 'Diagonal & Parallel Shifts',
+          title: 'Diagonal Minor Depth',
+          stepLabel: '-1A Diagonal',
+          color: pal.secondary,
+          textColor: pal.secondaryInk,
+          tip: 'Shifts from major into a darker, driving minor groove cleanly.'
+        });
+      }
+
+      // Parallel Switches (+/-3 A<->B)
+      const parallelNum = letter === 'A' ? wrapNum(num + 3) : wrapNum(num - 3);
+      moves.push({
+        target: `${parallelNum}${oppLetter}`,
+        category: 'parallel',
+        groupTitle: 'Diagonal & Parallel Shifts',
+        title: `Same-Root ${oppLetter === 'B' ? 'Major' : 'Minor'} Switch`,
+        stepLabel: letter === 'A' ? '+3B Parallel' : '-3A Parallel',
+        color: pal.tertiary,
+        textColor: pal.tertiaryInk,
+        tip: `Keeps the same root note (${current.short.replace('m', '')}) while flipping minor ↔ major.`
+      });
+
+      // Energy Boosts (+2 & +7 jumps)
+      moves.push({
+        target: `${wrapNum(num + 2)}${letter}`,
+        category: 'boost',
+        groupTitle: 'Energy Boost Jumps',
+        title: 'Whole-Tone Peak Boost (+2)',
+        stepLabel: '+2 Steps (+1 Tone)',
+        color: pal.boost,
+        textColor: pal.boostInk,
+        tip: 'Raises pitch by two semitones—ideal for big build-ups.'
+      });
+
+      moves.push({
+        target: `${wrapNum(num + 7)}${letter}`,
+        category: 'boost',
+        groupTitle: 'Energy Boost Jumps',
+        title: 'Half-Step Semitone Lift (+7)',
+        stepLabel: '+7 Steps (+1 Semitone)',
+        color: pal.lift,
+        textColor: pal.liftInk,
+        tip: 'Dramatic +1 semitone key change. Mix percussion-to-intro for maximum impact.'
+      });
+
+      return moves;
+    }
+
+    function buildWheelSVG() {
+      const wedgesLayer = document.getElementById('wedges-layer');
+      if (!wedgesLayer) return;
+      wedgesLayer.innerHTML = '';
+
+      for (let num = 1; num <= 12; num++) {
+        const centerAngle = getBaseAngleForNumber(num);
+        const startAngle = centerAngle - 15 + GAP_DEG / 2;
+        const endAngle = centerAngle + 15 - GAP_DEG / 2;
+
+        ['A', 'B'].forEach(letter => {
+          const code = `${num}${letter}`;
+          const innerR = letter === 'A' ? R_INNER_START : R_OUTER_START;
+          const outerR = letter === 'A' ? R_INNER_END : R_OUTER_END;
+          const labelR = (innerR + outerR) / 2;
+          const labelPos = polarToCartesian(CX, CY, labelR, centerAngle);
+
+          const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          group.setAttribute('class', 'wedge-group');
+          group.setAttribute('data-code', code);
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', createWedgePath(CX, CY, innerR, outerR, startAngle, endAngle));
+          path.setAttribute('class', 'wedge-path');
+          path.setAttribute('id', `wedge-path-${code}`);
+
+          const labelWrap = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          labelWrap.setAttribute('id', `wedge-label-wrap-${code}`);
+
+          const codeText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          codeText.setAttribute('x', labelPos.x);
+          codeText.setAttribute('y', labelPos.y - 4);
+          codeText.setAttribute('text-anchor', 'middle');
+          codeText.setAttribute('dominant-baseline', 'central');
+          codeText.setAttribute('class', 'wedge-label-code');
+          codeText.setAttribute('id', `wedge-code-${code}`);
+          codeText.setAttribute('font-size', letter === 'A' ? '19' : '20');
+          codeText.textContent = getPrimaryLabel(code);
+
+          const noteText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          noteText.setAttribute('x', labelPos.x);
+          noteText.setAttribute('y', labelPos.y + 12);
+          noteText.setAttribute('text-anchor', 'middle');
+          noteText.setAttribute('dominant-baseline', 'central');
+          noteText.setAttribute('class', 'wedge-label-note');
+          noteText.setAttribute('id', `wedge-note-${code}`);
+          noteText.setAttribute('font-size', '9.5');
+          noteText.textContent = getSecondaryLabel(code);
+
+          labelWrap.appendChild(codeText);
+          labelWrap.appendChild(noteText);
+
+          group.addEventListener('click', () => selectKey(code));
+          group.addEventListener('mouseenter', () => {
+            if (code !== state.activeKey) {
+              state.hoveredTarget = code;
+              updateWheelHighlightOnly();
+            }
+          });
+          group.addEventListener('mouseleave', () => {
+            if (state.hoveredTarget === code) {
+              state.hoveredTarget = null;
+              updateWheelHighlightOnly();
+            }
+          });
+
+          group.appendChild(path);
+          group.appendChild(labelWrap);
+          wedgesLayer.appendChild(group);
+        });
+      }
+    }
+
+    function renderDottedChain(fromCode, toCode, accentColor) {
+      const chainLayer = document.getElementById('chain-layer');
+      if (!chainLayer) return;
+      chainLayer.innerHTML = '';
+
+      if (!fromCode || !toCode || fromCode === toCode) return;
+
+      const pStart = getWedgeCenter(fromCode);
+      const pEnd = getWedgeCenter(toCode);
+
+      const midX = (pStart.x + pEnd.x) / 2;
+      const midY = (pStart.y + pEnd.y) / 2;
+      const ctrlX = midX + (CX - midX) * 0.34;
+      const ctrlY = midY + (CY - midY) * 0.34;
+
+      const dist = Math.hypot(pEnd.x - pStart.x, pEnd.y - pStart.y);
+      const numDots = Math.max(6, Math.min(18, Math.round(dist / 16)));
+
+      for (let i = 0; i <= numDots; i++) {
+        const t = i / numDots;
+        const invT = 1 - t;
+        const x = invT * invT * pStart.x + 2 * invT * t * ctrlX + t * t * pEnd.x;
+        const y = invT * invT * pStart.y + 2 * invT * t * ctrlY + t * t * pEnd.y;
+
+        const isEndpoint = i === 0 || i === numDots;
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', x);
+        circle.setAttribute('cy', y);
+        circle.setAttribute('r', isEndpoint ? '8.5' : '6');
+        circle.setAttribute('fill', accentColor);
+        circle.setAttribute('stroke', '#111110');
+        circle.setAttribute('stroke-width', isEndpoint ? '3.2' : '2.5');
+        circle.setAttribute('class', 'chain-dot');
+        circle.style.animationDelay = `${i * 12}ms`;
+
+        chainLayer.appendChild(circle);
+      }
+    }
+
+    function syncThemeControls() {
+      const isDark = state.theme === 'dark';
+      const pal = PALETTES[state.palette] || PALETTES.acid;
+      const label = document.getElementById('theme-label');
+      const iconWrap = document.getElementById('theme-icon-wrap');
+      const knob = document.getElementById('theme-switch-knob');
+      const track = document.getElementById('theme-switch-track');
+
+      if (!label || !iconWrap || !knob || !track) return;
+      label.textContent = isDark ? 'Dark' : 'Light';
+
+      if (isDark) {
+        iconWrap.style.color = pal.primary;
+        iconWrap.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+        knob.classList.add('translate-x-3.5');
+        knob.classList.remove('translate-x-0');
+        knob.style.backgroundColor = pal.primary;
+        track.classList.add('bg-black/40');
+        track.classList.remove('bg-black/15');
+      } else {
+        iconWrap.style.color = '#111110';
+        iconWrap.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+        knob.classList.remove('translate-x-3.5');
+        knob.classList.add('translate-x-0');
+        knob.style.backgroundColor = '#111110';
+        track.classList.remove('bg-black/40');
+        track.classList.add('bg-black/15');
+      }
+    }
+
+    function updateUI() {
+      applyPaletteTokens();
+      const isDark = state.theme === 'dark';
+      const active = CAMELOT_KEYS[state.activeKey];
+      const allMoves = getHarmonicMoves(state.activeKey);
+      const visibleMoves = allMoves.filter(m => state.filters[m.category]);
+      const moveMap = {};
+      visibleMoves.forEach(m => {
+        moveMap[m.target] = m;
+      });
+
+      syncThemeControls();
+
+      // Rotate wheel so active key sits at 12 o'clock when enabled
+      const rotator = document.getElementById('wheel-rotator');
+      const topPointer = document.getElementById('top-pointer');
+      const targetRotation = state.autoRotateTop ? -getBaseAngleForNumber(active.num) : 0;
+      if (rotator) rotator.style.transform = `rotate(${targetRotation}deg)`;
+      if (topPointer) {
+        topPointer.style.opacity = state.autoRotateTop ? '1' : '0.25';
+        topPointer.setAttribute('fill', isDark ? '#F2F1EC' : '#111110');
+      }
+
+      // Counter-rotate labels so text remains upright
+      Object.keys(CAMELOT_KEYS).forEach(code => {
+        const k = CAMELOT_KEYS[code];
+        const centerAngle = getBaseAngleForNumber(k.num);
+        const labelR = k.letter === 'A'
+          ? (R_INNER_START + R_INNER_END) / 2
+          : (R_OUTER_START + R_OUTER_END) / 2;
+        const pos = polarToCartesian(CX, CY, labelR, centerAngle);
+        const wrapEl = document.getElementById(`wedge-label-wrap-${code}`);
+        if (wrapEl) {
+          wrapEl.setAttribute('transform', `rotate(${-targetRotation} ${pos.x} ${pos.y})`);
+        }
+      });
+
+      // Style all 24 wedges
+      const inactiveFill = isDark ? '#242422' : '#DFDED8';
+      const inactiveStroke = isDark ? '#111110' : 'none';
+      const inactiveLabel = isDark ? '#9A9890' : '#4A4944';
+      const hoverStroke = isDark ? '#F2F1EC' : '#111110';
+
+      Object.keys(CAMELOT_KEYS).forEach(code => {
+        const pathEl = document.getElementById(`wedge-path-${code}`);
+        const codeEl = document.getElementById(`wedge-code-${code}`);
+        const noteEl = document.getElementById(`wedge-note-${code}`);
+        if (!pathEl || !codeEl || !noteEl) return;
+
+        const isHovered = state.hoveredTarget === code;
+        const primaryText = getPrimaryLabel(code);
+        const secondaryText = getSecondaryLabel(code);
+        codeEl.textContent = primaryText;
+        noteEl.textContent = secondaryText;
+
+        if (state.notation === 'musical') {
+          codeEl.setAttribute('font-size', primaryText.length > 8 ? '9.5' : '11.5');
+        } else {
+          codeEl.setAttribute('font-size', code.endsWith('A') ? '19' : '20');
+        }
+        noteEl.setAttribute('opacity', primaryText === secondaryText ? '0' : '0.82');
+
+        if (code === state.activeKey) {
+          pathEl.setAttribute('fill', isDark ? '#F2F1EC' : '#111110');
+          pathEl.setAttribute('stroke', '#111110');
+          pathEl.setAttribute('stroke-width', '1.5');
+          const activeInk = isDark ? '#111110' : '#FFFFFF';
+          codeEl.setAttribute('fill', activeInk);
+          noteEl.setAttribute('fill', activeInk);
+          noteEl.setAttribute('opacity', '0.82');
+        } else if (moveMap[code]) {
+          const m = moveMap[code];
+          pathEl.setAttribute('fill', m.color);
+          pathEl.setAttribute('stroke', isHovered ? hoverStroke : inactiveStroke);
+          pathEl.setAttribute('stroke-width', isHovered ? '3' : (isDark ? '1' : '0'));
+          codeEl.setAttribute('fill', m.textColor);
+          noteEl.setAttribute('fill', m.textColor);
+          noteEl.setAttribute('opacity', '0.82');
+        } else {
+          pathEl.setAttribute('fill', inactiveFill);
+          pathEl.setAttribute('stroke', isHovered ? hoverStroke : inactiveStroke);
+          pathEl.setAttribute('stroke-width', isHovered ? '2.5' : (isDark ? '1' : '0'));
+          codeEl.setAttribute('fill', inactiveLabel);
+          noteEl.setAttribute('fill', inactiveLabel);
+          noteEl.setAttribute('opacity', '0.75');
+        }
+      });
+
+      // Center Hub
+      const hubBg = document.getElementById('hub-bg');
+      const hubNow = document.getElementById('hub-now-label');
+      const hubCode = document.getElementById('hub-code');
+      const hubKeyName = document.getElementById('hub-key-name');
+      const hubPlayPill = document.getElementById('hub-play-pill');
+
+      const hubText = getPrimaryLabel(state.activeKey);
+      if (hubCode) {
+        hubCode.textContent = hubText;
+        if (state.notation === 'musical') {
+          hubCode.setAttribute('font-size', hubText.length > 9 ? '30' : '38');
+        } else {
+          hubCode.setAttribute('font-size', hubText.length > 3 ? '64' : '82');
+        }
+      }
+      if (hubKeyName) {
+        hubKeyName.textContent = `NOW • ${active.name.toUpperCase()}`;
+      }
+
+      if (hubBg && hubNow && hubCode && hubKeyName && hubPlayPill) {
+        const pillRect = hubPlayPill.querySelector('rect');
+        const pillText = hubPlayPill.querySelector('text');
+        if (isDark) {
+          hubBg.setAttribute('fill', '#1A1A18');
+          hubBg.setAttribute('stroke', '#2C2C29');
+          hubNow.setAttribute('fill', '#9A9890');
+          hubCode.setAttribute('fill', '#F2F1EC');
+          hubKeyName.setAttribute('fill', '#9A9890');
+          if (pillRect) pillRect.setAttribute('fill', 'rgba(255, 255, 255, 0.08)');
+          if (pillText) pillText.setAttribute('fill', '#F2F1EC');
+        } else {
+          hubBg.setAttribute('fill', '#ECEBE6');
+          hubBg.setAttribute('stroke', 'rgba(17, 17, 17, 0.1)');
+          hubNow.setAttribute('fill', '#666660');
+          hubCode.setAttribute('fill', '#111110');
+          hubKeyName.setAttribute('fill', '#444440');
+          if (pillRect) pillRect.setAttribute('fill', 'rgba(17, 17, 17, 0.08)');
+          if (pillText) pillText.setAttribute('fill', '#111110');
+        }
+      }
+
+      updateEditorialAndChain(allMoves);
+
+      const panelCode = document.getElementById('panel-active-code');
+      const panelName = document.getElementById('panel-active-name');
+      if (panelCode) panelCode.textContent = getPrimaryLabel(state.activeKey);
+      if (panelName) panelName.textContent = active.name;
+
+      renderTransitionCards(visibleMoves);
+    }
+
+    function updateEditorialAndChain(allMoves) {
+      const pal = PALETTES[state.palette] || PALETTES.acid;
+      const line1 = document.getElementById('callout-line-1');
+      const line2 = document.getElementById('callout-line-2');
+      if (!line1 || !line2) return;
+
+      line1.textContent = `${getCalloutPhrase(state.activeKey)}.`;
+
+      if (state.hoveredTarget && state.hoveredTarget !== state.activeKey) {
+        const moveInfo = allMoves.find(m => m.target === state.hoveredTarget);
+        const accent = moveInfo ? moveInfo.color : pal.primary;
+        const ink = moveInfo ? moveInfo.textColor : pal.primaryInk;
+        line2.textContent = `${getCalloutPhrase(state.hoveredTarget)}.`;
+        line2.style.backgroundColor = accent;
+        line2.style.color = ink;
+        renderDottedChain(state.activeKey, state.hoveredTarget, accent);
+      } else {
+        const parallelMove = allMoves.find(m => m.category === 'parallel');
+        if (parallelMove) {
+          line2.textContent = `${getCalloutPhrase(parallelMove.target)}.`;
+          line2.style.backgroundColor = pal.primary;
+          line2.style.color = pal.primaryInk;
+        }
+        renderDottedChain(null, null);
+      }
+    }
+
+    function updateWheelHighlightOnly() {
+      const isDark = state.theme === 'dark';
+      const allMoves = getHarmonicMoves(state.activeKey);
+      const hoverStroke = isDark ? '#F2F1EC' : '#111110';
+      const defaultStroke = isDark ? '#111110' : 'none';
+      const defaultWidth = isDark ? '1' : '0';
+
+      Object.keys(CAMELOT_KEYS).forEach(code => {
+        const pathEl = document.getElementById(`wedge-path-${code}`);
+        if (!pathEl || code === state.activeKey) return;
+        const isHovered = state.hoveredTarget === code;
+        pathEl.setAttribute('stroke', isHovered ? hoverStroke : defaultStroke);
+        pathEl.setAttribute('stroke-width', isHovered ? '3' : defaultWidth);
+      });
+
+      updateEditorialAndChain(allMoves);
+    }
+
+    function renderTransitionCards(moves) {
+      const container = document.getElementById('transitions-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (moves.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 text-center border border-dashed border-current/20 rounded-2xl text-xs theme-muted">
+            All categories are hidden. Click any filter pill below the wheel to display harmonic jumps.
+          </div>
+        `;
+        return;
+      }
+
+      let currentGroup = '';
+
+      moves.forEach(move => {
+        if (move.groupTitle !== currentGroup) {
+          currentGroup = move.groupTitle;
+          const groupHeader = document.createElement('div');
+          groupHeader.className = 'font-mono text-[10px] font-bold uppercase tracking-widest theme-muted pt-1.5 pb-0.5 px-1';
+          groupHeader.textContent = currentGroup;
+          container.appendChild(groupHeader);
+        }
+
+        const primaryLabel = getPrimaryLabel(move.target);
+        const secondaryLabel = getSecondaryLabel(move.target);
+        const card = document.createElement('div');
+        card.className = 'theme-card rounded-2xl p-3 cursor-pointer flex items-center justify-between gap-3';
+
+        card.addEventListener('mouseenter', () => {
+          state.hoveredTarget = move.target;
+          updateWheelHighlightOnly();
+        });
+        card.addEventListener('mouseleave', () => {
+          if (state.hoveredTarget === move.target) {
+            state.hoveredTarget = null;
+            updateWheelHighlightOnly();
+          }
+        });
+        card.addEventListener('click', () => {
+          selectKey(move.target);
+        });
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-12 h-12 rounded-xl shrink-0 flex flex-col items-center justify-center border border-black/20 shadow-2xs px-1 text-center" style="background-color: ${move.color}; color: ${move.textColor};">
+              <span class="font-display ${primaryLabel.length > 5 ? 'text-[11px] leading-tight' : 'text-xl leading-none'}">${primaryLabel}</span>
+              <span class="font-mono text-[9.5px] font-bold opacity-85 mt-0.5">${secondaryLabel}</span>
+            </div>
+
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold text-xs truncate">${move.title}</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-current/10 font-mono text-[10px] font-bold opacity-85">${move.stepLabel}</span>
+              </div>
+              <p class="text-[11px] theme-muted leading-snug mt-1">
+                ${move.tip}
+              </p>
+            </div>
+          </div>
+
+          <span class="jump-btn-themed shrink-0 px-3 py-2 rounded-xl font-mono text-[11px] font-bold uppercase tracking-wider transition">
+            Jump →
+          </span>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    function selectKey(code) {
+      if (!CAMELOT_KEYS[code]) return;
+      const prevKey = state.activeKey;
+      state.activeKey = code;
+      state.hoveredTarget = null;
+
+      if (prevKey !== code) {
+        playTransitionPreview(prevKey, code);
+      } else {
+        playChordForCode(code);
+      }
+
+      updateUI();
+    }
+
+    function toggleFilter(category) {
+      state.filters[category] = !state.filters[category];
+      const btn = document.getElementById(`filter-${category}`);
+      if (btn) {
+        if (state.filters[category]) {
+          btn.classList.remove('opacity-40', 'line-through');
+        } else {
+          btn.classList.add('opacity-40', 'line-through');
+        }
+      }
+      updateUI();
+    }
+
+    // Web Audio API Triad Chord Synth
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (err) {
+        // Audio unsupported or blocked
+      }
+    }
+
+    function toggleAudio() {
+      state.audioEnabled = !state.audioEnabled;
+      const label = document.getElementById('audio-label');
+      const icon = document.getElementById('audio-icon');
+
+      if (state.audioEnabled) {
+        ensureAudioContext();
+        if (label) label.textContent = 'Audio: On';
+        if (icon) {
+          icon.classList.remove('theme-muted');
+          icon.style.color = 'var(--accent-primary)';
+          icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`;
+        }
+        playChordForCode(state.activeKey);
+      } else {
+        if (label) label.textContent = 'Audio: Off';
+        if (icon) {
+          icon.style.color = '';
+          icon.classList.add('theme-muted');
+          icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
+        }
+      }
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function playChordForCode(code, delaySec = 0, durationSec = 0.75) {
+      if (!state.audioEnabled) return;
+      ensureAudioContext();
+      if (!audioCtx) return;
+
+      const info = CAMELOT_KEYS[code];
+      if (!info) return;
+
+      try {
+        const intervals = info.mode === 'minor' ? [0, 3, 7, 12] : [0, 4, 7, 12];
+        const now = audioCtx.currentTime + delaySec;
+
+        intervals.forEach((semi, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = idx === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(midiToFreq(info.rootMidi + semi), now);
+
+          const peakGain = idx === 0 ? 0.08 : 0.05;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + durationSec + 0.04);
+        });
+      } catch (err) {
+        // Ignore audio scheduling errors
+      }
+    }
+
+    function playCurrentKeyChord() {
+      if (!state.audioEnabled) {
+        toggleAudio();
+        return;
+      }
+      playChordForCode(state.activeKey, 0, 0.85);
+    }
+
+    function playTransitionPreview(fromCode, toCode) {
+      if (!state.audioEnabled) return;
+      playChordForCode(fromCode, 0, 0.42);
+      playChordForCode(toCode, 0.36, 0.75);
+    }
+
+    // Initialize cleanly on DOMContentLoaded with zero runtime errors
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        document.documentElement.setAttribute('data-theme', state.theme);
+        applyPaletteTokens();
+        buildWheelSVG();
+
+        const centerHub = document.getElementById('center-hub');
+        if (centerHub) centerHub.addEventListener('click', playCurrentKeyChord);
+
+        const auditionBtn = document.getElementById('panel-audition-btn');
+        if (auditionBtn) auditionBtn.addEventListener('click', playCurrentKeyChord);
+
+        ['smooth', 'diagonal', 'parallel', 'boost'].forEach(cat => {
+          const filterBtn = document.getElementById(`filter-${cat}`);
+          if (filterBtn) filterBtn.addEventListener('click', () => toggleFilter(cat));
+        });
+
+        const notationSelect = document.getElementById('notation-select');
+        if (notationSelect) {
+          notationSelect.addEventListener('change', e => {
+            state.notation = e.target.value;
+            writePref('samelot-notation', state.notation);
+            updateUI();
+          });
+        }
+
+        const paletteSelect = document.getElementById('palette-select');
+        if (paletteSelect) {
+          paletteSelect.addEventListener('change', e => {
+            state.palette = e.target.value;
+            writePref('samelot-palette', state.palette);
+            updateUI();
+          });
+        }
+
+        const themeBtn = document.getElementById('toggle-theme');
+        if (themeBtn) {
+          themeBtn.addEventListener('click', () => {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', state.theme);
+            writePref('samelot-theme', state.theme);
+            updateUI();
+          });
+        }
+
+        const rotateBtn = document.getElementById('toggle-rotate');
+        if (rotateBtn) {
+          rotateBtn.addEventListener('click', () => {
+            state.autoRotateTop = !state.autoRotateTop;
+            const indicator = document.getElementById('rotate-indicator');
+            if (indicator) {
+              if (state.autoRotateTop) {
+                indicator.style.backgroundColor = 'var(--accent-primary)';
+                indicator.classList.remove('bg-current/30');
+              } else {
+                indicator.style.backgroundColor = '';
+                indicator.classList.add('bg-current/30');
+              }
+            }
+            updateUI();
+          });
+        }
+
+        const audioBtn = document.getElementById('toggle-audio');
+        if (audioBtn) {
+          audioBtn.addEventListener('click', toggleAudio);
+        }
+
+        updateUI();
+      } catch (err) {
+        // Prevent any runtime error from blocking render
+      }
+    });
+  </script>
+</body>
+</html>
